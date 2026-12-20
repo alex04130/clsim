@@ -1,10 +1,11 @@
-// 运行模拟。一个 seed 是一次模拟，三种模式（配置里的 mix，或命令行 -mix）：
+// 运行模拟。一个 seed 是一次模拟，四种模式（配置里的 mix，或命令行 -mix）：
 //
 //	each    混跑：一个网络里每个流量事件每种算法各发一条（相隔 gap 秒），算法之间会互相抢带宽
+//	mixed   混跑：每一组事件按随机顺序轮流分给各算法
 //	random  混跑：每个事件随机分给一种算法
 //	solo    单跑：每种算法各占一个网络，世界和流量与混跑完全相同，只是互不干扰
 //
-// 同一个 seed 下三种模式的世界和流量事件都一样，可以按 (seed, ev) 配对。
+// 同一个 seed 下四种模式的世界和流量事件都一样，可以按 (seed, ev) 配对。
 package main
 
 import (
@@ -139,6 +140,7 @@ func traffic(c *Config, seed uint64, nNodes, nAlgos, only int) []trafEv {
 		gap = *c.Gap
 	}
 	var out []trafEv
+	var block []int
 	for now, ev := Warm, 0; ; ev++ {
 		now += r.Exp(1 / c.Rate)
 		if now >= c.T {
@@ -151,6 +153,11 @@ func traffic(c *Config, seed uint64, nNodes, nAlgos, only int) []trafEv {
 			a, b = c.Pair[0], c.Pair[1]
 		}
 		switch c.Mix {
+		case "mixed":
+			if ev%nAlgos == 0 {
+				block = assignment.Perm(nAlgos)
+			}
+			out = append(out, trafEv{now, a, b, size, block[ev%nAlgos], ev})
 		case "each": // 顺序随机、相隔 gap 秒，免得同一瞬间挤在同一条链路上排队
 			order := assignment.Perm(nAlgos)
 			for j, i := range order {
@@ -538,7 +545,7 @@ func cmdRun(path string, j int, out, mix string, seeds int, wantMsgs bool, start
 	if seeds > 0 {
 		c.Seeds = seeds
 	}
-	if j < 1 || c.Seeds < 1 || len(c.Algos) == 0 || len(c.Sizes) == 0 || c.Rate <= 0 || c.T <= Warm || c.drain() < 0 || (c.Mix != "each" && c.Mix != "solo" && c.Mix != "random") {
+	if j < 1 || c.Seeds < 1 || len(c.Algos) == 0 || len(c.Sizes) == 0 || c.Rate <= 0 || c.T <= Warm || c.drain() < 0 || (c.Mix != "each" && c.Mix != "solo" && c.Mix != "random" && c.Mix != "mixed") {
 		panic("check concurrency, seeds, algos, sizes, rate, T, drain and mix")
 	}
 	if out == "" {

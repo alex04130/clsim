@@ -93,10 +93,30 @@ func (a Args) Base() Base {
 	return b
 }
 
-var registry = map[string]func(Args) Algo{}
+type registration struct {
+	name string
+	make func(Args) Algo
+}
+
+var registry = map[string]registration{}
+
+func algorithmNames() []string {
+	names := make([]string, 0, len(registry))
+	for _, entry := range registry {
+		names = append(names, entry.name)
+	}
+	sort.Strings(names)
+	return names
+}
 
 // Register 登记一个算法。配置里的 "cls" 取冒号后面的部分，不分大小写，和这里的名字对应。
-func Register(name string, mk func(Args) Algo) { registry[strings.ToLower(name)] = mk }
+func Register(name string, mk func(Args) Algo) {
+	key := strings.ToLower(name)
+	if _, exists := registry[key]; exists || name == "" || strings.Contains(name, ":") {
+		panic("invalid or duplicate algorithm name: " + name)
+	}
+	registry[key] = registration{name, mk}
+}
 
 func makeAlgo(cls string, a Args) Algo {
 	if i := strings.LastIndex(cls, ":"); i >= 0 {
@@ -106,5 +126,5 @@ func makeAlgo(cls string, a Args) Algo {
 	if !ok {
 		panic(fmt.Sprintf("没有登记过算法 %q", cls))
 	}
-	return mk(a)
+	return mk.make(a)
 }
