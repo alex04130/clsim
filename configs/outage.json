@@ -1,0 +1,29 @@
+{
+  "topo": {
+    "name": "random",
+    "args": {
+      "sites": 3,
+      "per": 4,
+      "phones": 2,
+      "lan_up": 45,
+      "lan_down": 10
+    }
+  },
+  "T": 60,
+  "drain": 15,
+  "rate": 3,
+  "sizes": [
+    64,
+    512,
+    8192
+  ],
+  "vary": 0.1,
+  "seeds": 4,
+  "mix": "solo",
+  "algos": [
+    {"name": "Local", "cls": "Local", "args": {"ttl": 8}},
+    {"name": "OSPF", "cls": "OSPF", "args": {"ttl": 8}},
+    {"name": "OSPFFast", "cls": "OSPFFast", "args": {"ttl": 8}},
+    {"name": "RandK", "cls": "RandK", "args": {"ttl": 8, "k": 2, "r": 1, "to": 2}}
+  ]
+}

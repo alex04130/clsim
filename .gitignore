@@ -1,0 +1,11 @@
+/clsim
+/clsim.exe
+/results/
+/data/
+*.prof
+*.test
+*.out
+*.csv
+*.csv.gz
+*.zip
+.DS_Store
